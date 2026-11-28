@@ -99,6 +99,51 @@ else
 fi
 
 echo "----------------------------------------" >> log.txt
+# Install finger print driver only when the system is FUJITSU and 11th Gen Intel CPU
+echo "Checking for Fujitsu with 11th Gen Intel CPU..." >> log.txt
+if [ "$FUJITSU_11TH_GEN_INTEL" = true ]; then
+    # Install fingerprint driver
+    echo "Installing fingerprint driver for Fujitsu with 11th Gen Intel CPU" >> log.txt
+    # Add the actual installation commands here
+    install_fingerprint_driver(){
+        # Go to the user's download directory
+        cd $(xdg-user-dir DOWNLOAD) || \
+            { echo "Failed to change directory to the user's download directory"; exit 1;}
+
+        # If the file doesn't exist, download the custom libfprint RPM for NB-2033-U support.
+        if [ ! -e ./libfprint-1.94.100-1.99.nb2033u.fc44.x86_64.rpm ]; then
+            wget https://github.com/suikan4github/nb2033u-libfprint-fedora/releases/download/1.94.100-1.99.nb2033u/libfprint-1.94.100-1.99.nb2033u.fc44.x86_64.rpm
+            if [ $? -ne 0 ]; then
+                echo "Failed to download libfprint RPM" >> log.txt
+                exit 1
+            fi
+        fi
+
+        if [ -e /run/ostree-booted ]; then
+            echo "Environment: Fedora Atomic Desktop (ostree)"
+            # Override libfprint with the local package.
+            sudo rpm-ostree override replace ./libfprint-1.94.100-1.99.nb2033u.fc44.x86_64.rpm
+            if [ $? -ne 0 ]; then
+                echo "Failed to override libfprint RPM" >> log.txt
+                exit 1
+            fi
+        else
+            echo "Environment: Standard Fedora (Package-based / Workstation)"
+            # Replace libfprint with the local package.
+            sudo dnf upgrade ./libfprint-1.94.100-1.99.nb2033u.fc44.x86_64.rpm
+            if [ $? -ne 0 ]; then
+                echo "Failed to upgrade libfprint RPM" >> log.txt
+                exit 1
+            fi
+        fi
+    }
+    install_fingerprint_driver
+    echo "Fingerprint driver installation completed" >> log.txt
+else
+    echo "Skipping fingerprint driver installation as the system is not Fujitsu with 11th Gen Intel CPU" >> log.txt
+fi
+
+echo "----------------------------------------" >> log.txt
 # Define a function to set up the swapfile
 setup_swapfile() {
     # In the following awk command, we calculate the swap file size based on the above variables. After stripping the units.
@@ -213,50 +258,7 @@ w       /sys/module/zswap/parameters/enabled   -      -      -       -     Y
 EOF
 echo "Zswap enabled permanently" >> log.txt
 
-echo "----------------------------------------" >> log.txt
-# Install finger print driver only when the system is FUJITSU and 11th Gen Intel CPU
-echo "Checking for Fujitsu with 11th Gen Intel CPU..." >> log.txt
-if [ "$FUJITSU_11TH_GEN_INTEL" = true ]; then
-    # Install fingerprint driver
-    echo "Installing fingerprint driver for Fujitsu with 11th Gen Intel CPU" >> log.txt
-    # Add the actual installation commands here
-    install_fingerprint_driver(){
-        # Go to the user's download directory
-        cd $(xdg-user-dir DOWNLOAD) || \
-            { echo "Failed to change directory to the user's download directory"; exit 1;}
 
-        # If the file doesn't exist, download the custom libfprint RPM for NB-2033-U support.
-        if [ ! -e ./libfprint-1.94.100-1.99.nb2033u.fc44.x86_64.rpm ]; then
-            wget https://github.com/suikan4github/nb2033u-libfprint-fedora/releases/download/1.94.100-1.99.nb2033u/libfprint-1.94.100-1.99.nb2033u.fc44.x86_64.rpm
-            if [ $? -ne 0 ]; then
-                echo "Failed to download libfprint RPM" >> log.txt
-                exit 1
-            fi
-        fi
-
-        if [ -e /run/ostree-booted ]; then
-            echo "Environment: Fedora Atomic Desktop (ostree)"
-            # Override libfprint with the local package.
-            sudo rpm-ostree override replace ./libfprint-1.94.100-1.99.nb2033u.fc44.x86_64.rpm
-            if [ $? -ne 0 ]; then
-                echo "Failed to override libfprint RPM" >> log.txt
-                exit 1
-            fi
-        else
-            echo "Environment: Standard Fedora (Package-based / Workstation)"
-            # Replace libfprint with the local package.
-            sudo dnf upgrade ./libfprint-1.94.100-1.99.nb2033u.fc44.x86_64.rpm
-            if [ $? -ne 0 ]; then
-                echo "Failed to upgrade libfprint RPM" >> log.txt
-                exit 1
-            fi
-        fi
-    }
-    install_fingerprint_driver
-    echo "Fingerprint driver installation completed" >> log.txt
-else
-    echo "Skipping fingerprint driver installation as the system is not Fujitsu with 11th Gen Intel CPU" >> log.txt
-fi
 echo "----------------------------------------" >> log.txt
 
 # Install bitwarden from flatpak.
@@ -369,10 +371,10 @@ echo "User directories updated from Japanese to English" >> log.txt
 # 具体的には、`japanese`引数で与えられた日本語をまず、URIエンコードし、その後、~/.local/share/user-places.xbel内の対応するエントリを検索して、`english`引数で与えられた英語に置換する処理を行う。
 
 modify_user_paces(){
-    echo "Modifying user places: $japanese -> $english" >> log.txt
     local japanese="$1"
     local english="$2"
     local encoded_japanese
+    echo "Modifying user places: $japanese -> $english" >> log.txt
     encoded_japanese=$(python3 -c "import urllib.parse; print(urllib.parse.quote('''$japanese'''))")
     local xbel_file="$HOME/.local/share/user-places.xbel"
     if [ ! -f "$xbel_file" ]; then
@@ -384,7 +386,6 @@ modify_user_paces(){
         return 1
     fi
     sed -i "s/$encoded_japanese/$english/g" "$xbel_file"
-    echo "User places modified: $encoded_japanese -> $english" >> log.txt
     return 0
 }
 
@@ -402,5 +403,6 @@ echo "Dolphin user places modification completed" >> log.txt
 
 echo "----------------------------------------" >> log.txt
 echo "All installation and modification steps completed" >> log.txt
-echo "Do `systemctl reboot` to apply all changes" >> log.txt
-echo "logs can be found in log.txt" >> log.txt
+echo "All installation and modification steps completed"
+echo "logs can be found in log.txt" 
+echo 'Do "systemctl reboot" to apply all changes'
