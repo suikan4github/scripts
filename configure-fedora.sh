@@ -72,7 +72,7 @@ fi
 echo "----------------------------------------" >> log.txt
 # Install Fcitx5 and Mozc
 echo "Installing Fcitx5 and Mozc..." >> log.txt
-flatpak install flathub org.fcitx.Fcitx5 org.fcitx.Fcitx5.Addon.Mozc
+flatpak install -y flathub org.fcitx.Fcitx5 org.fcitx.Fcitx5.Addon.Mozc
 if [ $? -eq 0 ]; then
     echo "Fcitx5 and Mozc installed successfully" >> log.txt
 else
@@ -82,7 +82,7 @@ echo "----------------------------------------" >> log.txt
 # Install Firefox for Fedora Atomic Desktop (Kinoite)
 echo "Installing Firefox for Fedora Atomic Desktop (Kinoite)..." >> log.txt
 if [ -e /run/ostree-booted ]; then
-    flatpak install flathub org.mozilla.firefox
+    flatpak install -y flathub org.mozilla.firefox
     if [ $? -eq 0 ]; then
         echo "Firefox installed successfully" >> log.txt
     else
@@ -318,10 +318,10 @@ install_vscode(){
     # Install Visual Studio Code
     if [ -e /run/ostree-booted ]; then
         echo "Environment: Fedora Atomic Desktop (ostree)"
-        sudo rpm-ostree install code
+        sudo rpm-ostree install code -y
     else
         echo "Environment: Standard Fedora (Package-based / Workstation)"
-        dnf check-update && sudo dnf install code 
+        dnf check-update -y && sudo dnf install -y code 
     fi
 }
 
@@ -344,7 +344,7 @@ install_tailscale(){
         sudo mkdir -p /etc/systemd/system/multi-user.target.wants
         sudo ln -sf /usr/lib/systemd/system/tailscaled.service /etc/systemd/system/multi-user.target.wants/tailscaled.service
         # Install Tailscale using rpm-ostree
-        sudo rpm-ostree install tailscale
+        sudo rpm-ostree install -y tailscale
     else
         echo "Environment: Standard Fedora (Package-based / Workstation)"
         # Official command to install Tailscale on Fedora
