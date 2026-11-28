@@ -105,15 +105,16 @@ install_flatpak_applications(){
 
 # Flatpak install can be in parallel using a separate terminal.
 if command -v ptyxis >/dev/null 2>&1; then
-    new_window() { ptyxis --new-window -- "$@"; }
+    new_window() { ptyxis --new-window -- bash -c '"$@"' _ "$@"; }
 elif command -v konsole >/dev/null 2>&1; then
-    new_window() { konsole -e "$@"; }
+    new_window() { konsole -e bash -c '"$@"' _ "$@"; }
 elif command -v gnome-terminal >/dev/null 2>&1; then
-    new_window() { gnome-terminal -- "$@"; }
+    new_window() { gnome-terminal -- bash -c '"$@"' _ "$@"; }
 else
     new_window() { "$@"; }
 fi
 
+export install_flatpak_applications
 new_window install_flatpak_applications
 
 
