@@ -1,7 +1,20 @@
 #!/bin/sh
 
-# Install and configure necessary software and system settings for Fujitsu with 11th Gen Intel CPU
-# - Install and configure Fcitx5, Mozc, Firefox, bitwarden, ACPI patch, fingerprint driver
+# Install and configure necessary software and system settings for Fujitsu with 11th Gen Intel CPU.
+# - Install and configure Fcitx5, Mozc.
+# - Install Firefox for Fedora Atomic Desktop (Kinoite).
+# - Install bitwarden for Fujitsu with 11th Gen Intel CPU.
+# - Apply ACPI patch for Fujitsu with 11th Gen Intel CPU.
+# - Install fingerprint driver for Fujitsu with 11th Gen Intel CPU.
+# - Setup swap file.
+# - Configure zswap.
+# - Disable zram.
+# - Install bitwarden.
+#  - Allow bitwarden to unlock by fingerprint.
+#  - Allow bitwarden to communication with Mozilla.
+# - Install VS Code.
+# - Install tailscale.
+
 
 # Input sudo password for the script
 sudo -v
