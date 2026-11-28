@@ -92,70 +92,6 @@ else
     echo "Skipping Firefox installation as the system is not Fedora Atomic Desktop (Kinoite)" >> log.txt
 fi
 
-
-echo "----------------------------------------" >> log.txt
-# Apply ACPI patch only when the manufacture is Fujitsu and the CPU is 11th gen Tiger Lake
-echo "Checking for Fujitsu with 11th Gen Intel CPU..." >> log.txt
-if [ "$FUJITSU_11TH_GEN_INTEL" = true ]; then
-    # Apply ACPI patch for U9311
-    git clone https://github.com/suikan4github/u9311-acpi-patch-fedora.git
-    cd u9311-acpi-patch-fedora
-    if ./build-and-install.sh; then
-        echo "ACPI patch applied successfully" >> log.txt
-    else
-        echo "Failed to apply ACPI patch" >> log.txt
-    fi
-    cd -
-    rm -rf u9311-acpi-patch-fedora 
-else
-    echo "Skipping ACPI patch as the system is not Fujitsu with 11th Gen Intel CPU" >> log.txt
-fi
-
-echo "----------------------------------------" >> log.txt
-# Install finger print driver only when the system is FUJITSU and 11th Gen Intel CPU
-echo "Checking for Fujitsu with 11th Gen Intel CPU..." >> log.txt
-if [ "$FUJITSU_11TH_GEN_INTEL" = true ]; then
-    # Install fingerprint driver
-    echo "Installing fingerprint driver for Fujitsu with 11th Gen Intel CPU" >> log.txt
-    # Add the actual installation commands here
-    install_fingerprint_driver(){
-        # Go to the user's download directory
-        cd $(xdg-user-dir DOWNLOAD) || \
-            { echo "Failed to change directory to the user's download directory"; exit 1;}
-
-        # If the file doesn't exist, download the custom libfprint RPM for NB-2033-U support.
-        if [ ! -e ./libfprint-1.94.100-1.99.nb2033u.fc44.x86_64.rpm ]; then
-            wget https://github.com/suikan4github/nb2033u-libfprint-fedora/releases/download/1.94.100-1.99.nb2033u/libfprint-1.94.100-1.99.nb2033u.fc44.x86_64.rpm
-            if [ $? -ne 0 ]; then
-                echo "Failed to download libfprint RPM" >> log.txt
-                exit 1
-            fi
-        fi
-
-        if [ -e /run/ostree-booted ]; then
-            echo "Environment: Fedora Atomic Desktop (ostree)"
-            # Override libfprint with the local package.
-            sudo rpm-ostree override replace ./libfprint-1.94.100-1.99.nb2033u.fc44.x86_64.rpm
-            if [ $? -ne 0 ]; then
-                echo "Failed to override libfprint RPM" >> log.txt
-                exit 1
-            fi
-        else
-            echo "Environment: Standard Fedora (Package-based / Workstation)"
-            # Replace libfprint with the local package.
-            sudo dnf upgrade ./libfprint-1.94.100-1.99.nb2033u.fc44.x86_64.rpm
-            if [ $? -ne 0 ]; then
-                echo "Failed to upgrade libfprint RPM" >> log.txt
-                exit 1
-            fi
-        fi
-    }
-    install_fingerprint_driver
-    echo "Fingerprint driver installation completed" >> log.txt
-else
-    echo "Skipping fingerprint driver installation as the system is not Fujitsu with 11th Gen Intel CPU" >> log.txt
-fi
-
 echo "----------------------------------------" >> log.txt
 # Define a function to set up the swapfile
 setup_swapfile() {
@@ -165,7 +101,7 @@ setup_swapfile() {
 
     # SWAPSIZE definition check
     if [ -z "${SWAPSIZE}" ]; then
-        echo "Errror: SWAPSIZE is not defined. (ex: SWAPSIZE=8G )" >&2
+        echo "Error: SWAPSIZE is not defined. (ex: SWAPSIZE=8G )" >&2
         return 1
     fi
 
@@ -371,11 +307,11 @@ echo "User directories updated from Japanese to English" >> log.txt
 # %E3%83%87%E3%82%B9%E3%82%AF%E3%83%88%E3%83%83%E3%83%97
 # デスクトップ
 
-# 関数 modify_user_paces( japanese, english) 関数。
+# 関数 modify_user_places( japanese, english) 関数。
 # 引数:
 #   japanese: 日本語のディレクトリ名
 #   english: 英語のディレクトリ名
-# 例: modify_user_paces "デスクトップ" "Desktop"
+# 例: modify_user_places "デスクトップ" "Desktop"
 # 戻り値:
 #   0: 成功
 #   1: 失敗 (指定された日本語文字列が存在しない場合など)
@@ -383,12 +319,12 @@ echo "User directories updated from Japanese to English" >> log.txt
 # 実際のディレクトリ名は変更されず、Dolphinアプリケーション上の表示名がさすディレクトリ名だけが変更される。
 # 具体的には、`japanese`引数で与えられた日本語をまず、URIエンコードし、その後、~/.local/share/user-places.xbel内の対応するエントリを検索して、`english`引数で与えられた英語に置換する処理を行う。
 
-modify_user_paces(){
+modify_user_places(){
     local japanese="$1"
     local english="$2"
     local encoded_japanese
     echo "Modifying user places: $japanese -> $english" >> log.txt
-    encoded_japanese=$(python3 -c "import urllib.parse; print(urllib.parse.quote('''$japanese'''))")
+    encoded_japanese=$(python3 -c "import urllib.parse; print(urllib.parse.quote('$japanese'))")
     local xbel_file="$HOME/.local/share/user-places.xbel"
     if [ ! -f "$xbel_file" ]; then
         echo "User places file not found: $xbel_file" >> log.txt
@@ -398,21 +334,82 @@ modify_user_paces(){
         echo "Encoded Japanese string not found in user places file: $encoded_japanese" >> log.txt
         return 1
     fi
-    sed -i "s/$encoded_japanese/$english/g" "$xbel_file"
+    sed -i "s|$encoded_japanese|$english|g" "$xbel_file"
     return 0
 }
 
 echo "Modifying Dolphin user places..." >> log.txt
 
-modify_user_paces "デスクトップ" "Desktop"
-modify_user_paces "ダウンロード" "Downloads"
-modify_user_paces "ドキュメント" "Documents"
-modify_user_paces "音楽" "Music"
-modify_user_paces "画像" "Pictures"
-modify_user_paces "ビデオ" "Videos"
+modify_user_places "デスクトップ" "Desktop"
+modify_user_places "ダウンロード" "Downloads"
+modify_user_places "ドキュメント" "Documents"
+modify_user_places "音楽" "Music"
+modify_user_places "画像" "Pictures"
+modify_user_places "ビデオ" "Videos"
 
 
 echo "Dolphin user places modification completed" >> log.txt
+echo "----------------------------------------" >> log.txt
+# Apply ACPI patch only when the manufacture is Fujitsu and the CPU is 11th gen Tiger Lake
+echo "Checking for Fujitsu with 11th Gen Intel CPU..." >> log.txt
+if [ "$FUJITSU_11TH_GEN_INTEL" = true ]; then
+    # Apply ACPI patch for U9311
+    git clone https://github.com/suikan4github/u9311-acpi-patch-fedora.git
+    cd u9311-acpi-patch-fedora
+    if ./build-and-install.sh; then
+        echo "ACPI patch applied successfully" >> log.txt
+    else
+        echo "Failed to apply ACPI patch" >> log.txt
+    fi
+    cd .. && rm -rf u9311-acpi-patch-fedora 
+else
+    echo "Skipping ACPI patch as the system is not Fujitsu with 11th Gen Intel CPU" >> log.txt
+fi
+
+echo "----------------------------------------" >> log.txt
+# Install finger print driver only when the system is FUJITSU and 11th Gen Intel CPU
+echo "Checking for Fujitsu with 11th Gen Intel CPU..." >> log.txt
+if [ "$FUJITSU_11TH_GEN_INTEL" = true ]; then
+    # Install fingerprint driver
+    echo "Installing fingerprint driver for Fujitsu with 11th Gen Intel CPU" >> log.txt
+    # Add the actual installation commands here
+    install_fingerprint_driver(){
+        # Go to the user's download directory
+        cd $(xdg-user-dir DOWNLOAD) || \
+            { echo "Failed to change directory to the user's download directory"; exit 1;}
+
+        # If the file doesn't exist, download the custom libfprint RPM for NB-2033-U support.
+        if [ ! -e ./libfprint-1.94.100-1.99.nb2033u.fc44.x86_64.rpm ]; then
+            wget -P /tmp https://github.com/suikan4github/nb2033u-libfprint-fedora/releases/download/1.94.100-1.99.nb2033u/libfprint-1.94.100-1.99.nb2033u.fc44.x86_64.rpm
+            if [ $? -ne 0 ]; then
+                echo "Failed to download libfprint RPM" >> log.txt
+                exit 1
+            fi
+        fi
+
+        if [ -e /run/ostree-booted ]; then
+            echo "Environment: Fedora Atomic Desktop (ostree)"
+            # Override libfprint with the local package.
+            sudo rpm-ostree override replace /tmp/libfprint-1.94.100-1.99.nb2033u.fc44.x86_64.rpm
+            if [ $? -ne 0 ]; then
+                echo "Failed to override libfprint RPM" >> log.txt
+                exit 1
+            fi
+        else
+            echo "Environment: Standard Fedora (Package-based / Workstation)"
+            # Replace libfprint with the local package.
+            sudo dnf upgrade /tmp/libfprint-1.94.100-1.99.nb2033u.fc44.x86_64.rpm
+            if [ $? -ne 0 ]; then
+                echo "Failed to upgrade libfprint RPM" >> log.txt
+                exit 1
+            fi
+        fi
+    }
+    install_fingerprint_driver
+    echo "Fingerprint driver installation completed" >> log.txt
+else
+    echo "Skipping fingerprint driver installation as the system is not Fujitsu with 11th Gen Intel CPU" >> log.txt
+fi
 
 echo "----------------------------------------" >> log.txt
 echo "All installation and modification steps completed" >> log.txt
