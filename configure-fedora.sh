@@ -70,53 +70,27 @@ fi
 
 
 echo "----------------------------------------" >> log.txt
-install_flatpak_applications(){
-    # Install Fcitx5 and Mozc
-    echo "Installing Fcitx5 and Mozc..." >> log.txt
-    flatpak install -y flathub org.fcitx.Fcitx5 org.fcitx.Fcitx5.Addon.Mozc
-    if [ $? -eq 0 ]; then
-        echo "Fcitx5 and Mozc installed successfully" >> log.txt
-    else
-        echo "Failed to install Fcitx5 and Mozc" >> log.txt
-    fi
-
-    echo "Installing Bitwarden from Flatpak" >> log.txt
-    flatpak install -y flathub com.bitwarden.desktop
-    if [ $? -ne 0 ]; then
-        echo "Failed to install Bitwarden from Flatpak" >> log.txt
-        return 1
-    else
-        echo "Bitwarden installation completed successfully" >> log.txt
-    fi
-
-    # Install Firefox for Fedora Atomic Desktop (Kinoite)
-    echo "Installing Firefox for Fedora Atomic Desktop (Kinoite)..." >> log.txt
-    if [ -e /run/ostree-booted ]; then
-        flatpak install -y flathub org.mozilla.firefox
-        if [ $? -eq 0 ]; then
-            echo "Firefox installed successfully" >> log.txt
-        else
-            echo "Failed to install Firefox" >> log.txt
-        fi
-    else
-        echo "Skipping Firefox installation as the system is not Fedora Atomic Desktop (Kinoite)" >> log.txt
-    fi
-}
-
-# Flatpak install can be in parallel using a separate terminal.
-if command -v ptyxis >/dev/null 2>&1; then
-    new_window() { ptyxis --new-window -- bash -c '"$@"' _ "$@"; }
-elif command -v konsole >/dev/null 2>&1; then
-    new_window() { konsole -e bash -c '"$@"' _ "$@"; }
-elif command -v gnome-terminal >/dev/null 2>&1; then
-    new_window() { gnome-terminal -- bash -c '"$@"' _ "$@"; }
+# Install Fcitx5 and Mozc
+echo "Installing Fcitx5 and Mozc..." >> log.txt
+flatpak install -y flathub org.fcitx.Fcitx5 org.fcitx.Fcitx5.Addon.Mozc
+if [ $? -eq 0 ]; then
+    echo "Fcitx5 and Mozc installed successfully" >> log.txt
 else
-    new_window() { "$@"; }
+    echo "Failed to install Fcitx5 and Mozc" >> log.txt
 fi
-
-export install_flatpak_applications
-new_window install_flatpak_applications
-
+echo "----------------------------------------" >> log.txt
+# Install Firefox for Fedora Atomic Desktop (Kinoite)
+echo "Installing Firefox for Fedora Atomic Desktop (Kinoite)..." >> log.txt
+if [ -e /run/ostree-booted ]; then
+    flatpak install -y flathub org.mozilla.firefox
+    if [ $? -eq 0 ]; then
+        echo "Firefox installed successfully" >> log.txt
+    else
+        echo "Failed to install Firefox" >> log.txt
+    fi
+else
+    echo "Skipping Firefox installation as the system is not Fedora Atomic Desktop (Kinoite)" >> log.txt
+fi
 
 
 echo "----------------------------------------" >> log.txt
@@ -301,7 +275,15 @@ echo "Zswap enabled permanently" >> log.txt
 echo "----------------------------------------" >> log.txt
 
 # Install bitwarden from flatpak.
-configure_bitwarden(){
+install_and_configure_bitwarden(){
+    echo "Installing Bitwarden from Flatpak" >> log.txt
+    flatpak install -y flathub com.bitwarden.desktop
+    if [ $? -ne 0 ]; then
+        echo "Failed to install Bitwarden from Flatpak" >> log.txt
+        return 1
+    else
+        echo "Bitwarden installation completed successfully" >> log.txt
+    fi
 
     # Allow bitwarden to unlock system. 
     sudo mkdir -p /etc/polkit-1/actions
@@ -316,10 +298,11 @@ configure_bitwarden(){
     # Create channel for Mozilla as workaround for Bitwarden integration
     mkdir -p ~/.mozilla 
 
+
 }
 
-echo "Configuring Bitwarden..." >> log.txt
-configure_bitwarden
+echo "Installing and configuring Bitwarden..." >> log.txt
+install_and_configure_bitwarden
 if [ $? -eq 0 ]; then
     echo "Bitwarden installation and configuration completed successfully" >> log.txt
 else
