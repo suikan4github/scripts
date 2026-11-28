@@ -3,6 +3,21 @@
 # Install and configure necessary software and system settings for Fujitsu with 11th Gen Intel CPU
 # - Install and configure Fcitx5, Mozc, Firefox, bitwarden, ACPI patch, fingerprint driver
 
+# Input sudo password for the script
+sudo -v
+
+# For every 60 seconds, refresh the sudo timestamp to keep it active
+while true; do
+    sudo -n true
+    sleep 60
+    kill -0 "$$" || exit
+done 2>/dev/null &
+SUDO_KEEP_PID=$!
+
+# Ensure the loop is stopped when the script exits (normal, error, or interruption)
+trap 'kill "$SUDO_KEEP_PID" 2>/dev/null' EXIT
+
+
 # Clean up log file.
 echo "" > log.txt
 
