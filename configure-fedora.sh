@@ -39,6 +39,24 @@ echo "Machine memory size: $SIZE_MAIN_MEMORY GB" >> log.txt
 echo "Required virtual memory: $SIZE_VIRTUAL_MEMORY GB" >> log.txt
 
 echo "----------------------------------------" >> log.txt
+# Check whether flathub is added as source. 
+# If not, add flathub as a source
+echo "Checking for Flathub remote..." >> log.txt
+if ! flatpak remotes | grep -q flathub; then
+    echo "Flathub remote not found. Adding Flathub..." >> log.txt
+    flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
+    if [ $? -eq 0 ]; then
+        echo "Flathub remote added successfully" >> log.txt
+    else
+        echo "Failed to add Flathub remote" >> log.txt
+        echo "Please check your network connection and try again." >> log.txt
+        echo "Aborting script." >> log.txt
+        exit 1
+    fi
+fi
+
+
+echo "----------------------------------------" >> log.txt
 # Install Fcitx5 and Mozc
 echo "Installing Fcitx5 and Mozc..." >> log.txt
 flatpak install flathub org.fcitx.Fcitx5 org.fcitx.Fcitx5.Addon.Mozc
