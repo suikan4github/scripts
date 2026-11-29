@@ -1,6 +1,10 @@
 # script
 My Personal Scripts
 
+`fedora/configure-fedora.sh` loads its functions from
+`fedora/lib/configure-fedora-functions.sh`; preserve this directory structure
+when copying or running the Fedora configuration script.
+
 ## Overview
 
 ```
