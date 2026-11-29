@@ -63,7 +63,7 @@ EOF
 
 setup_swapfile() {
     # In the following awk command, we calculate the swap file size based on the above variables. After stripping the units.
-    SWAPSIZE=$(awk -v sv="$SIZE_VIRTUAL_MEMORY" -v sm="$SIZE_MAIN_MEMORY" 'BEGIN{printf "%.0fM\n", (sv - 1.4 * sm)*1024}')
+    SWAPSIZE=$(LC_ALL=C awk -v sv="$SIZE_VIRTUAL_MEMORY" -v sm="$SIZE_MAIN_MEMORY" 'BEGIN{printf "%.0fM\n", (sv - 1.4 * sm)*1024}')
     echo SWAPSIZE is $SWAPSIZE >> log.txt
 
     # SWAPSIZE definition check

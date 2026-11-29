@@ -1,8 +1,6 @@
 #!/bin/sh
 
-# Declare the machine memory size spec(GB)
-SIZE_MAIN_MEMORY=8
-# Required total virtual memory (GB)
+# Required total virtual memory (GiB)
 SIZE_VIRTUAL_MEMORY=32
 
 
@@ -34,6 +32,27 @@ UPDATE_USER_DIRECTORY=true
 EXTEND_GRUB_TIMEOUT=true
 ACPI_PATCH_ENABLED=true
 FINGERPRINT_DRIVER_ENABLED=true
+
+# Obtain the main memory size in GiB from /proc/meminfo.
+# MemTotal is reported in KiB; the swap calculation uses GiB.
+SIZE_MAIN_MEMORY=$(LC_ALL=C awk '
+    $1 == "MemTotal:" && $2 ~ /^[0-9]+$/ && $2 > 0 && $3 == "kB" {
+        printf "%.6f\n", $2 / 1048576
+        found = 1
+        exit
+    }
+    END { if (!found) exit 1 }
+' /proc/meminfo) || {
+    echo "Failed to read MemTotal from /proc/meminfo" >&2
+    exit 1
+}
+
+if [ "$SWAPFILE_ENABLED" = true ] && ! LC_ALL=C awk \
+    -v sv="$SIZE_VIRTUAL_MEMORY" -v sm="$SIZE_MAIN_MEMORY" \
+    'BEGIN { exit !(sprintf("%.0f", (sv - 1.4 * sm) * 1024) + 0 > 0) }'; then
+    echo "Calculated swapfile size is not positive; increase SIZE_VIRTUAL_MEMORY or disable swapfile setup" >&2
+    exit 1
+fi
 
 # Configure the script directory and load necessary functions
 # The function file is located in the 'lib' subdirectory of the script directory.
@@ -76,8 +95,8 @@ else
     echo "Fujitsu with 11th Gen Intel CPU not detected" >> log.txt
 fi
 
-echo "Machine memory size: $SIZE_MAIN_MEMORY GB" >> log.txt
-echo "Required virtual memory: $SIZE_VIRTUAL_MEMORY GB" >> log.txt
+echo "Machine memory size: $SIZE_MAIN_MEMORY GiB" >> log.txt
+echo "Required virtual memory: $SIZE_VIRTUAL_MEMORY GiB" >> log.txt
 
 echo "----------------------------------------" >> log.txt
 # Check whether flathub is added as source. 
