@@ -448,6 +448,14 @@ if [ "$FINGERPRINT_DRIVER_ENABLED" = true ]; then
     else
         echo "Skipping fingerprint driver installation as the system is not Fujitsu with 11th Gen Intel CPU" >> log.txt
     fi
+
+    # Enable fingerprint authentication feature
+    sudo authselect enable-feature with-fingerprint
+    if [ $? -ne 0 ]; then
+        echo "Failed to enable fingerprint authentication feature" >> log.txt
+    else
+        echo "Fingerprint authentication feature enabled successfully" >> log.txt
+    fi
     echo "----------------------------------------" >> log.txt
 fi
 
