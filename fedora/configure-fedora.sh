@@ -175,15 +175,19 @@ if [ "$UPDATE_USER_DIRECTORY" = "true" ]; then
 
     echo "Modifying Dolphin user places..." >> log.txt
 
-    modify_user_places "デスクトップ" "Desktop"
-    modify_user_places "ダウンロード" "Downloads"
-    modify_user_places "ドキュメント" "Documents"
-    modify_user_places "音楽" "Music"
-    modify_user_places "画像" "Pictures"
-    modify_user_places "ビデオ" "Videos"
+    user_places_failed=false
+    modify_user_places "デスクトップ" "Desktop" || user_places_failed=true
+    modify_user_places "ダウンロード" "Downloads" || user_places_failed=true
+    modify_user_places "ドキュメント" "Documents" || user_places_failed=true
+    modify_user_places "音楽" "Music" || user_places_failed=true
+    modify_user_places "画像" "Pictures" || user_places_failed=true
+    modify_user_places "ビデオ" "Videos" || user_places_failed=true
 
-
-    echo "Dolphin user places modification completed" >> log.txt
+    if [ "$user_places_failed" = true ]; then
+        echo "Some user directory migrations or Dolphin user places modifications failed" >> log.txt
+    else
+        echo "Dolphin user places modification completed" >> log.txt
+    fi
     echo "----------------------------------------" >> log.txt
 fi
 

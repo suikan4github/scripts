@@ -204,12 +204,16 @@ install_tailscale(){
 
 }
 
-# Replace encoded Japanese directory names in Dolphin's user places, not on disk.
+# Update Dolphin's user places and move Japanese user directory contents.
 modify_user_places(){
     local japanese="$1"
     local english="$2"
     local encoded_japanese
+    local source="$HOME/$japanese"
+    local destination="$HOME/$english"
+    local entry
     echo "Modifying user places: $japanese -> $english" >> log.txt
+
     encoded_japanese=$(python3 -c "import urllib.parse; print(urllib.parse.quote('$japanese'))")
     local xbel_file="$HOME/.local/share/user-places.xbel"
     if [ ! -f "$xbel_file" ]; then
@@ -220,7 +224,41 @@ modify_user_places(){
         echo "Encoded Japanese string not found in user places file: $encoded_japanese" >> log.txt
         return 1
     fi
-    sed -i "s|$encoded_japanese|$english|g" "$xbel_file"
+    if ! sed -i "s|$encoded_japanese|$english|g" "$xbel_file"; then
+        echo "Failed to modify user places file: $xbel_file" >> log.txt
+        return 1
+    fi
+
+    if [ -L "$source" ]; then
+        echo "Cannot migrate symlinked user directory: $source" >> log.txt
+        return 1
+    fi
+    if [ -d "$source" ]; then
+        if ! mkdir -p -- "$destination"; then
+            echo "Failed to create user directory: $destination" >> log.txt
+            return 1
+        fi
+        for entry in "$source"/* "$source"/.[!.]* "$source"/..?*; do
+            [ -e "$entry" ] || [ -L "$entry" ] || continue
+            if [ -e "$destination/${entry##*/}" ] || [ -L "$destination/${entry##*/}" ]; then
+                echo "User directory entry already exists at destination: $entry" >> log.txt
+                return 1
+            fi
+            if ! mv -nT -- "$entry" "$destination/${entry##*/}"; then
+                echo "Failed to move user directory entry: $entry" >> log.txt
+                return 1
+            fi
+            if [ -e "$entry" ] || [ -L "$entry" ]; then
+                echo "User directory entry already exists at destination: $entry" >> log.txt
+                return 1
+            fi
+        done
+        if ! rmdir -- "$source"; then
+            echo "Failed to remove user directory: $source" >> log.txt
+            return 1
+        fi
+    fi
+
     return 0
 }
 

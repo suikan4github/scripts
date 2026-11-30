@@ -6,6 +6,12 @@ My Personal Scripts
 when copying or running the Fedora configuration script.
 It reads usable memory from `/proc/meminfo` in GiB. If the calculated swapfile
 size is not positive, increase `SIZE_VIRTUAL_MEMORY` or disable swapfile setup.
+After updating Dolphin's user places, it moves the contents of Japanese-named home
+directories (including hidden files) into their English-named counterparts and
+removes the empty Japanese directories. Existing destination entries are not
+overwritten; conflicts and other failures are recorded in `log.txt`. If a move
+fails, the corresponding user place has already been updated and must be
+restored to its Japanese path before retrying the migration with this script.
 
 ## Overview
 
