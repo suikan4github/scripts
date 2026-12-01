@@ -155,6 +155,9 @@ install_and_configure_bitwarden(){
         echo "Bitwarden installation completed successfully" >> log.txt
     fi
 
+    # Use bitwarden as SSH agent
+    echo export SSH_AUTH_SOCK=/home/$USER/.var/app/com.bitwarden.desktop/data/.bitwarden-ssh-agent.sock >> ~/.bashrc
+
     # Allow bitwarden to unlock system. 
     sudo mkdir -p /etc/polkit-1/actions
     sudo wget -O /etc/polkit-1/actions/com.bitwarden.Bitwarden.policy https://raw.githubusercontent.com/bitwarden/clients/main/apps/desktop/resources/com.bitwarden.desktop.policy

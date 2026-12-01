@@ -145,7 +145,7 @@ if [ "$BITWARDEN_ENABLED" = "true" ]; then
 fi
 
 # Install the Visual studio code.
-if [ "$VSCODE_ENABLED" = "true" ]; then
+if [ "$VS_CODE_ENABLED" = "true" ]; then
     echo "Installing Visual Studio Code..." >> log.txt
     install_vscode
     if [ $? -eq 0 ]; then
