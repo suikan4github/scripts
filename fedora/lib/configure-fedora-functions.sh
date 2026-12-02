@@ -216,9 +216,12 @@ install_tailscale(){
 #   modify_user_places "ピクチャ" "Pictures"
 #   modify_user_places "ミュージック" "Music"
 #   modify_user_places "ビデオ" "Videos"
+#   modify_user_places "テンプレート" "Templates" true
+#   The optional third argument allows migration without a Dolphin shortcut.
 modify_user_places(){
     local japanese="$1"
     local english="$2"
+    local bookmark_optional="$3"
     local encoded_japanese
     local source="$HOME/$japanese"
     local destination="$HOME/$english"
@@ -227,16 +230,18 @@ modify_user_places(){
 
     encoded_japanese=$(python3 -c "import urllib.parse; print(urllib.parse.quote('$japanese'))")
     local xbel_file="$HOME/.local/share/user-places.xbel"
-    if [ ! -f "$xbel_file" ]; then
+    if [ -f "$xbel_file" ] && grep -q "$encoded_japanese" "$xbel_file"; then
+        if ! sed -i "s|$encoded_japanese|$english|g" "$xbel_file"; then
+            echo "Failed to modify user places file: $xbel_file" >> log.txt
+            return 1
+        fi
+    elif [ "$bookmark_optional" = true ]; then
+        echo "No Dolphin shortcut to update for $japanese; continuing user directory migration" >> log.txt
+    elif [ ! -f "$xbel_file" ]; then
         echo "User places file not found: $xbel_file" >> log.txt
         return 1
-    fi
-    if ! grep -q "$encoded_japanese" "$xbel_file"; then
+    else
         echo "Encoded Japanese string not found in user places file: $encoded_japanese" >> log.txt
-        return 1
-    fi
-    if ! sed -i "s|$encoded_japanese|$english|g" "$xbel_file"; then
-        echo "Failed to modify user places file: $xbel_file" >> log.txt
         return 1
     fi
 

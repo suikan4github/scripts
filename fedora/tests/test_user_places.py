@@ -22,9 +22,18 @@ class UserPlacesTest(unittest.TestCase):
         self.xbel.parent.mkdir(parents=True)
         self.xbel.write_text(f'<bookmark href="file:///{ENCODED}"/>\n')
 
-    def modify(self, extra_env=None):
+    def modify(self, extra_env=None, japanese=JAPANESE, english="Documents", bookmark_optional=False):
         return subprocess.run(
-            ["sh", "-c", '. "$1"; modify_user_places "ドキュメント" "Documents"', "sh", str(FUNCTIONS)],
+            [
+                "sh",
+                "-c",
+                '. "$1"; modify_user_places "$2" "$3" "$4"',
+                "sh",
+                str(FUNCTIONS),
+                japanese,
+                english,
+                "true" if bookmark_optional else "",
+            ],
             cwd=self.home,
             env={**os.environ, "HOME": str(self.home), **(extra_env or {})},
             capture_output=True,
@@ -98,6 +107,33 @@ class UserPlacesTest(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual((self.source / "file").read_text(), "contents")
         self.assertFalse(self.destination.exists())
+
+    def test_optional_bookmark_allows_migration_without_shortcut(self):
+        source = self.home / "テンプレート"
+        destination = self.home / "Templates"
+        source.mkdir()
+        (source / "file").write_text("contents")
+        self.xbel.write_text("<xbel/>\n")
+
+        result = self.modify(japanese="テンプレート", english="Templates", bookmark_optional=True)
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse(source.exists())
+        self.assertEqual((destination / "file").read_text(), "contents")
+        self.assertIn("No Dolphin shortcut", (self.home / "log.txt").read_text())
+
+    def test_optional_bookmark_allows_migration_without_user_places_file(self):
+        source = self.home / "プロジェクト"
+        destination = self.home / "Projects"
+        source.mkdir()
+        (source / "file").write_text("contents")
+        self.xbel.unlink()
+
+        result = self.modify(japanese="プロジェクト", english="Projects", bookmark_optional=True)
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse(source.exists())
+        self.assertEqual((destination / "file").read_text(), "contents")
 
     def test_bookmark_write_failure_prevents_migration(self):
         self.source.mkdir()
