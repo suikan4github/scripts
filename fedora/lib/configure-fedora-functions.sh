@@ -184,7 +184,8 @@ install_vscode(){
         sudo rpm-ostree install code -y
     else
         echo "Environment: Standard Fedora (Package-based / Workstation)"
-        dnf check-update -y && sudo dnf install -y code 
+        dnf check-update -y 
+        sudo dnf install -y code 
     fi
 }
 
@@ -208,6 +209,13 @@ install_tailscale(){
 }
 
 # Update Dolphin's user places and move Japanese user directory contents.
+# Usage :
+# modify_user_places "JapaneseDirectoryName" "EnglishDirectoryName"
+#   Example:
+#   modify_user_places "ドキュメント" "Documents"
+#   modify_user_places "ピクチャ" "Pictures"
+#   modify_user_places "ミュージック" "Music"
+#   modify_user_places "ビデオ" "Videos"
 modify_user_places(){
     local japanese="$1"
     local english="$2"
