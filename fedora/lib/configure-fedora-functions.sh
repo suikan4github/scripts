@@ -336,6 +336,35 @@ extend_grub_timeout() {
     echo "----------------------------------------" >> log.txt
 }
 
+install_charge_limit_service(){
+    CHARGE_LIMIT=80
+    CHARGE_API=/sys/class/power_supply/CMB1/charge_control_end_threshold
+    SERVICE=/etc/systemd/system/battery-threshold-resume.service
+
+    echo "Installing charge limit service..." >> log.txt
+
+    # Write to configuration file
+    cat <<EOF | sudo tee $SERVICE > /dev/null
+[Unit]
+Description=Set battery charge threshold after hibernation and shutdown
+After=hibernate.target suspend-then-hibernate.target basic.target
+
+[Service]
+Type=oneshot
+# Set battery charge threshold to 80%
+ExecStart=/usr/bin/bash -c 'if [ -f $CHARGE_API ]; then echo $CHARGE_LIMIT > $CHARGE_API; fi'
+
+[Install]
+# Triger when booted or resumed
+WantedBy=multi-user.target sleep.target
+EOF
+
+    # Enabling service
+    sudo systemctl enable --now battery-threshold-resume.service
+    echo "Charge limit service installation completed" >> log.txt
+    echo "----------------------------------------" >> log.txt
+}
+
 install_fingerprint() {
     # Install finger print driver only when the system is FUJITSU and 11th Gen Intel CPU
     echo "Checking for Fujitsu with 11th Gen Intel CPU..." >> log.txt

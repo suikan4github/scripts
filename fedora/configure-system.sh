@@ -18,6 +18,7 @@ SIZE_VIRTUAL_MEMORY=32
 #  - Allow bitwarden to communication with Mozilla.
 # - Change home directory from Japanese to English.
 # - Extend GRUB timeout.
+# - Install charge limit service.
 # - Install VS Code.
 # - Install tailscale.
 
@@ -30,6 +31,7 @@ TAILSCALE_ENABLED=true
 SWAPFILE_ENABLED=true
 UPDATE_USER_DIRECTORY=true
 EXTEND_GRUB_TIMEOUT=true
+CHARGE_LIMIT_SERVICE_ENABLED=true
 ACPI_PATCH_ENABLED=true
 FINGERPRINT_DRIVER_ENABLED=true
 
@@ -196,6 +198,11 @@ fi
 
 if [ "$EXTEND_GRUB_TIMEOUT" = true ]; then
     extend_grub_timeout
+fi
+
+# Install charge limit service
+if [ "$CHARGE_LIMIT_SERVICE_ENABLED" = true ]; then
+    install_charge_limit_service
 fi
 
 if [ "$FINGERPRINT_DRIVER_ENABLED" = true ]; then
