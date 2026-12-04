@@ -344,8 +344,8 @@ install_charge_limit_service(){
     echo "Installing charge limit service..." >> log.txt
     if [ "$FUJITSU_11TH_GEN_INTEL" = true ]; then
 
-    # Write to configuration file
-    cat <<EOF | sudo tee $SERVICE > /dev/null
+        # Write to configuration file
+        cat <<EOF | sudo tee $SERVICE > /dev/null
 [Unit]
 Description=Set battery charge threshold after hibernation and shutdown
 After=hibernate.target suspend-then-hibernate.target basic.target
@@ -360,8 +360,8 @@ ExecStart=/usr/bin/bash -c 'if [ -f $CHARGE_API ]; then echo $CHARGE_LIMIT > $CH
 WantedBy=multi-user.target sleep.target
 EOF
 
-    # Enabling service
-    sudo systemctl enable --now battery-threshold-resume.service
+        # Enabling service
+        sudo systemctl enable --now battery-threshold-resume.service
 
     else
         echo "Skipping charge limit service installation as the system is not Fujitsu with 11th Gen Intel CPU" >> log.txt
