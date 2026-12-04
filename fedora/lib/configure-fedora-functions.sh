@@ -342,6 +342,7 @@ install_charge_limit_service(){
     SERVICE=/etc/systemd/system/battery-threshold-resume.service
 
     echo "Installing charge limit service..." >> log.txt
+    if [ "$FUJITSU_11TH_GEN_INTEL" = true ]; then
 
     # Write to configuration file
     cat <<EOF | sudo tee $SERVICE > /dev/null
@@ -361,6 +362,10 @@ EOF
 
     # Enabling service
     sudo systemctl enable --now battery-threshold-resume.service
+
+    else
+        echo "Skipping charge limit service installation as the system is not Fujitsu with 11th Gen Intel CPU" >> log.txt
+    fi
     echo "Charge limit service installation completed" >> log.txt
     echo "----------------------------------------" >> log.txt
 }
